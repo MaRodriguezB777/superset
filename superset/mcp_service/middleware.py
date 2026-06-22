@@ -1098,7 +1098,12 @@ class FieldPermissionsMiddleware(Middleware):
             return filtered_response
 
         except Exception as e:
-            logger.error("Error applying field permissions to %s: %s", tool_name, e)
+            logger.error(
+                "Error applying field permissions to %s: %s",
+                tool_name,
+                e,
+                exc_info=True,
+            )
             # Return original response if filtering fails
             return response
 
@@ -1109,7 +1114,10 @@ class FieldPermissionsMiddleware(Middleware):
 
             return getattr(g, "user", None)
         except Exception:
-            # Try to get user from core utils
+            logger.debug(
+                "Flask context unavailable for user lookup, trying session fallback",
+                exc_info=True,
+            )
             try:
                 user_id = get_user_id()
                 if user_id:

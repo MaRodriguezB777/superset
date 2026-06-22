@@ -187,7 +187,9 @@ class SupersetApp(Flask):
             logger.info("Configuration sync to database completed successfully")
 
         except Exception as e:
-            logger.error("Failed to sync configuration to database: %s", e)
+            logger.error(
+                "Failed to sync configuration to database: %s", e, exc_info=True
+            )
             # Don't raise the exception to avoid breaking app startup
             # in multi-tenant environments
 

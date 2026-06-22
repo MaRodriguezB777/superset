@@ -94,7 +94,7 @@ async def health_check() -> HealthCheckResponse:
         return response
 
     except Exception as e:
-        logger.error("Health check failed: %s", e)
+        logger.error("Health check failed: %s", e, exc_info=True)
         # Return error status but don't raise to keep tool working
         response = HealthCheckResponse(
             status="error",

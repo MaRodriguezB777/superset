@@ -20,6 +20,7 @@ from __future__ import annotations
 
 # pylint: disable=abstract-method
 import ast
+import logging
 from typing import Any
 
 from sqlalchemy.engine.interfaces import Dialect
@@ -27,16 +28,19 @@ from sqlalchemy.types import JSON, TypeDecorator
 
 from superset.utils import json
 
+logger = logging.getLogger(__name__)
+
 
 def _try_parse_currency(value: str) -> Any | None:
     try:
         return json.loads(value)
     except (json.JSONDecodeError, TypeError):
-        pass
+        logger.debug("JSON parse failed for currency value, trying literal_eval")
 
     try:
         return ast.literal_eval(value)
     except (ValueError, SyntaxError):
+        logger.debug("Failed to parse currency value: %r", value)
         return None
 
 

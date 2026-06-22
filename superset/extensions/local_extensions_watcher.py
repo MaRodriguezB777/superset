@@ -141,7 +141,12 @@ def setup_local_extensions_watcher(app: Flask) -> None:  # noqa: C901
             try:
                 observer.schedule(event_handler, watch_dir, recursive=True)
             except Exception as e:
-                logger.warning("Failed to watch directory %s: %s", watch_dir, e)
+                logger.warning(
+                    "Failed to watch directory %s: %s",
+                    watch_dir,
+                    e,
+                    exc_info=True,
+                )
                 continue
 
         observer.daemon = True
@@ -153,7 +158,9 @@ def setup_local_extensions_watcher(app: Flask) -> None:  # noqa: C901
         )
 
     except Exception as e:
-        logger.error("Failed to start LOCAL_EXTENSIONS file watcher: %s", e)
+        logger.error(
+            "Failed to start LOCAL_EXTENSIONS file watcher: %s", e, exc_info=True
+        )
 
 
 def start_local_extensions_watcher_thread(app: Flask) -> None:
