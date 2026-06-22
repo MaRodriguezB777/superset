@@ -19,6 +19,10 @@ from typing import Any, Optional
 
 from flask_appbuilder.security.sqla.models import User
 
+from superset.commands.exceptions import (
+    CommandException,
+    ForbiddenError,
+)
 from superset.commands.utils import compute_owner_list, populate_owner_list
 
 
@@ -84,3 +88,56 @@ class UpdateMixin:
         :returns: Final list of owners
         """
         return compute_owner_list(current_owners, new_owners)
+
+
+class DeleteMixin:
+    """
+    Mixin providing standard bulk-delete boilerplate for commands that delete
+    one or more models by their IDs.
+
+    Subclasses must define:
+        dao: ClassVar  — the DAO class (must have find_by_ids / delete)
+        not_found_error: ClassVar[type[CommandException]]
+        delete_failed_error: ClassVar[type[CommandException]]
+
+    Optionally define:
+        forbidden_error: ClassVar[type[ForbiddenError] | None] = None
+            When set, ownership is validated for each model.
+        check_ownership: ClassVar[bool] = True
+            Set False to skip ownership checks even when forbidden_error is set.
+    """
+
+    # --- class-level configuration (override in subclasses) ---
+    dao: Any  # DAO class with find_by_ids/delete
+    not_found_error: type[CommandException]
+    delete_failed_error: type[CommandException]
+    forbidden_error: Optional[type[ForbiddenError]] = None
+    check_ownership: bool = True
+
+    def __init__(self, model_ids: list[int]):
+        self._model_ids = model_ids
+        self._models: Optional[list[Any]] = None
+
+    def run(self) -> None:
+        self.validate()
+        assert self._models
+        self.dao.delete(self._models)
+
+    def validate(self) -> None:
+        self._models = self.dao.find_by_ids(self._model_ids)
+        if not self._models or len(self._models) != len(self._model_ids):
+            raise self.not_found_error()
+        if self.check_ownership and self.forbidden_error:
+            self._validate_ownership()
+
+    def _validate_ownership(self) -> None:
+        from superset import security_manager
+        from superset.exceptions import SupersetSecurityException
+
+        assert self._models
+        assert self.forbidden_error
+        for model in self._models:
+            try:
+                security_manager.raise_for_ownership(model)
+            except SupersetSecurityException as ex:
+                raise self.forbidden_error() from ex
