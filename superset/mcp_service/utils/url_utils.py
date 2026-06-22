@@ -36,6 +36,7 @@ def _is_local_url(url: str) -> bool:
         parsed = urlparse(url)
         return parsed.hostname in LOCAL_HOSTNAMES if parsed.hostname else True
     except Exception:
+        logger.debug("Failed to parse URL %r for local-host check", url, exc_info=True)
         return True
 
 
@@ -54,6 +55,7 @@ def get_superset_base_url() -> str:
             return user_friendly_url.rstrip("/")
         return default_url
     except Exception:
+        logger.debug("Could not read Superset base URL from config", exc_info=True)
         return default_url
 
 
@@ -101,7 +103,7 @@ def get_mcp_service_url() -> str:
             return f"{base_url}/mcp"
 
     except Exception as e:
-        logger.debug("Config access failed: %s", e)
+        logger.debug("Config access failed: %s", e, exc_info=True)
 
     # Development fallback - direct access to MCP service on port 5008
     return "http://localhost:5008"

@@ -72,7 +72,7 @@ def main() -> None:
         logger.error("Please install fastmcp: pip install fastmcp")
         sys.exit(1)
     except Exception as e:
-        logger.error("Unexpected error: %s", e)
+        logger.error("Unexpected error: %s", e, exc_info=True)
         sys.exit(1)
     finally:
         logger.info("Proxy server stopped")

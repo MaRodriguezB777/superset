@@ -703,7 +703,7 @@ def has_dataset_access(dataset: "SqlaTable") -> bool:
         return False
 
     except Exception as e:
-        logger.warning("Error checking dataset access: %s", e)
+        logger.warning("Error checking dataset access: %s", e, exc_info=True)
         return False  # Deny access on error
 
 

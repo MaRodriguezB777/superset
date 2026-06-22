@@ -847,7 +847,11 @@ def _remove_tool_quietly(tool_name: str, reason: str) -> None:
         mcp.local_provider.remove_tool(tool_name)
         logger.info("Disabled MCP tool: %s (%s)", tool_name, reason)
     except KeyError:
-        pass
+        logger.debug(
+            "Tool %r not found when trying to remove (%s); already absent",
+            tool_name,
+            reason,
+        )
 
 
 def _apply_config_guards(flask_app: Any) -> set[str]:
