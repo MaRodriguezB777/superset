@@ -16,12 +16,11 @@
 # under the License.
 import logging
 from functools import partial
-from typing import Optional
 
 from flask_babel import lazy_gettext as _
 
 from superset import security_manager
-from superset.commands.base import BaseCommand
+from superset.commands.base import BaseCommand, DeleteMixin
 from superset.commands.dashboard.exceptions import (
     DashboardDeleteEmbeddedFailedError,
     DashboardDeleteFailedError,
@@ -54,23 +53,18 @@ class DeleteEmbeddedDashboardCommand(BaseCommand):
             raise DashboardForbiddenError() from ex
 
 
-class DeleteDashboardCommand(BaseCommand):
-    def __init__(self, model_ids: list[int]):
-        self._model_ids = model_ids
-        self._models: Optional[list[Dashboard]] = None
+class DeleteDashboardCommand(DeleteMixin, BaseCommand):
+    dao = DashboardDAO
+    not_found_error = DashboardNotFoundError
+    delete_failed_error = DashboardDeleteFailedError
+    forbidden_error = DashboardForbiddenError
 
     @transaction(on_error=partial(on_error, reraise=DashboardDeleteFailedError))
     def run(self) -> None:
-        self.validate()
-        assert self._models
-        DashboardDAO.delete(self._models)
+        super().run()
 
     def validate(self) -> None:
-        # Validate/populate model exists
-        self._models = DashboardDAO.find_by_ids(self._model_ids)
-        if not self._models or len(self._models) != len(self._model_ids):
-            raise DashboardNotFoundError()
-        # Check there are no associated ReportSchedules
+        super().validate()
         if reports := ReportScheduleDAO.find_by_dashboard_ids(self._model_ids):
             report_names = [report.name for report in reports]
             raise DashboardDeleteFailedReportsExistError(
@@ -79,9 +73,3 @@ class DeleteDashboardCommand(BaseCommand):
                     report_names=",".join(report_names),
                 )
             )
-        # Check ownership
-        for model in self._models:
-            try:
-                security_manager.raise_for_ownership(model)
-            except SupersetSecurityException as ex:
-                raise DashboardForbiddenError() from ex
